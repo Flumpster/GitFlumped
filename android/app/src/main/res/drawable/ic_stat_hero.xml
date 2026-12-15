@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour version of the launcher hero for the status bar. Android draws it in a single colour from its shape only. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="80"
+    android:viewportHeight="80">
+    <group android:translateX="-14" android:translateY="-14">
+        <path android:fillColor="#FFFFFF" android:pathData="M54,38.1L23.8,70.4L42.5,64.2L37.8,79L54,59.2Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round"
+            android:pathData="M54,40.4L54,71.5 M54,51.5C54,51.5 73.4,51.5 74.5,36.4" />
+        <path android:fillColor="#FFFFFF" android:pathData="M54,28.9m-8.6,0a8.6,8.6 0,1 1,17.2 0a8.6,8.6 0,1 1,-17.2 0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M74.5,26m-6.4,0a6.4,6.4 0,1 1,12.8 0a6.4,6.4 0,1 1,-12.8 0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M54,81m-6.4,0a6.4,6.4 0,1 1,12.8 0a6.4,6.4 0,1 1,-12.8 0" />
+    </group>
+</vector>
