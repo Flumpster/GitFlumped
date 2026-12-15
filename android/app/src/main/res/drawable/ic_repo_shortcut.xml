@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small folder-style picture beside each repository in the icon's shortcut list -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#0B6BE0" android:pathData="M24,24m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M12,16h9l3,3h12a2,2 0,0 1,2 2v13a2,2 0,0 1,-2 2h-24a2,2 0,0 1,-2 -2v-16a2,2 0,0 1,2 -2z" />
+</vector>

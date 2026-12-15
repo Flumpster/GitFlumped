@@ -1,0 +1,645 @@
+/* Overlays used in place of native Android/Electron UI */
+.ghd-android-backdrop {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ghd-android-backdrop::backdrop {
+  background: transparent;
+}
+.ghd-android-backdrop.ghd-android-transparent {
+  background: transparent;
+  display: block;
+}
+.ghd-android-menu {
+  position: fixed;
+  min-width: 220px;
+  max-width: min(420px, calc((100vw - 16px) / var(--flump-zoom, 1)));
+  overflow-y: auto;
+  background: var(--box-background-color, #fff);
+  color: var(--text-color, #24292f);
+  border: 1px solid var(--box-border-color, #d0d7de);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  padding: 4px 0;
+  font-size: 14px;
+}
+.ghd-android-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 14px 6px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.ghd-android-menu-item:hover:not(:disabled),
+.ghd-android-menu-item:active:not(:disabled) {
+  background: var(--button-hover-background, rgba(128, 128, 128, 0.2));
+}
+.ghd-android-menu-item:disabled {
+  opacity: 0.45;
+}
+.ghd-android-menu-check {
+  width: 22px;
+  text-align: center;
+  flex: none;
+}
+.ghd-android-menu-label {
+  flex: 1;
+}
+.ghd-android-menu-arrow {
+  margin-left: 12px;
+}
+.ghd-android-menu-keys {
+  margin-left: 24px;
+  font-size: 12px;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+.ghd-android-menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--box-border-color, #d0d7de);
+}
+.ghd-android-dialog {
+  background: var(--background-color, #fff);
+  color: var(--text-color, #24292f);
+  border-radius: 10px;
+  padding: 18px 20px;
+  width: min(460px, calc((100vw - 32px) / var(--flump-zoom, 1)));
+  max-height: calc((100vh - 32px) / var(--flump-zoom, 1));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  font-size: 14px;
+}
+.ghd-android-dialog-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ghd-android-dialog-detail {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-secondary-color, #57606a);
+}
+.ghd-android-dialog-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.ghd-android-btn {
+  /* same size as Desktop's own buttons */
+  height: var(--button-height, 25px);
+  min-height: 0;
+  padding: 0 var(--spacing-double, 16px);
+  line-height: 1;
+  border-radius: var(--border-radius, 4px);
+  border: 1px solid var(--box-border-color, #d0d7de);
+  background: var(--button-background, #f6f8fa);
+  color: inherit;
+  font: inherit;
+}
+.ghd-android-btn.primary {
+  background: var(--button-primary-background, #0969da);
+  border-color: transparent;
+  color: #fff;
+}
+.ghd-android-browser {
+  width: min(560px, calc(100vw - 32px));
+  height: min(620px, calc(100vh - 32px));
+}
+.ghd-android-shortcuts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ghd-android-path {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--box-border-color, #d0d7de);
+  background: var(--background-color, #fff);
+  color: inherit;
+  font: inherit;
+}
+.ghd-android-filelist {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid var(--box-border-color, #d0d7de);
+  border-radius: 6px;
+}
+.ghd-android-file {
+  display: block;
+  width: 100%;
+  text-align: left;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--box-border-color, rgba(128, 128, 128, 0.2));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  word-break: break-all;
+}
+.ghd-android-file:active {
+  background: rgba(128, 128, 128, 0.2);
+}
+.ghd-android-status {
+  color: #cf222e;
+  min-height: 1em;
+  font-size: 12px;
+}
+
+/* Touch-friendly tweaks on the real UI */
+html.ghd-android,
+html.ghd-android body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.ghd-android input,
+html.ghd-android textarea,
+html.ghd-android [contenteditable],
+html.ghd-android .CodeMirror,
+html.ghd-android .diff-text {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* No custom window chrome on Android */
+html.ghd-android #desktop-app-title-bar .window-controls {
+  display: none;
+}
+
+.ghd-android-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.3);
+  overflow: hidden;
+  margin: 4px 0;
+}
+.ghd-android-progress > div {
+  height: 100%;
+  background: #0969da;
+  width: 0;
+  transition: width 0.3s linear;
+}
+.ghd-android-progress > div.indeterminate {
+  width: 35%;
+  animation: ghd-android-slide 1.1s ease-in-out infinite alternate;
+}
+@keyframes ghd-android-slide {
+  from { margin-left: 0; }
+  to { margin-left: 65%; }
+}
+
+/* themed error text (see themeErrors in android_ui.ts) */
+#app-error .flump-error-box {
+  background: var(--box-alt-background-color, rgba(128, 128, 128, 0.12));
+  color: var(--text-color, #24292f);
+  border: 1px solid var(--box-border-color, rgba(128, 128, 128, 0.3));
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-family: var(--font-family-monospace, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  max-height: 40vh;
+  overflow: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#app-error .flump-error-line {
+  padding: 2px 0 2px 10px;
+  border-left: 3px solid transparent;
+  word-break: break-word;
+}
+#app-error .flump-error-ctx {
+  color: var(--text-secondary-color, #848d97);
+  margin-bottom: 6px;
+}
+#app-error .flump-error-bad {
+  border-left-color: var(--error-color, #f85149);
+  background: rgba(248, 81, 73, 0.1);
+  border-radius: 0 4px 4px 0;
+}
+
+/* error and warning dialogs: the icon sits in the header next to the title, the body is only the text */
+dialog.error .dialog-content,
+dialog.warning .dialog-content {
+  margin-left: 0 !important;
+  padding-left: var(--spacing-double) !important;
+  min-height: 0 !important;
+}
+dialog.error .dialog-content::before,
+dialog.warning .dialog-content::before {
+  display: none !important;
+}
+/* the title and its icon are centred on each other, the icon is a ring badge with a tinted fill */
+dialog.error .dialog-header h1,
+dialog.warning .dialog-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.2;
+}
+dialog.error .dialog-header h1::before,
+dialog.warning .dialog-header h1::before {
+  content: '';
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+dialog.error .dialog-header h1::before {
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23cf222e" fill-opacity="0.14" stroke="%23cf222e" stroke-width="2"/><path d="M11 11l10 10M21 11L11 21" stroke="%23cf222e" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>');
+}
+dialog.warning .dialog-header h1::before {
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23bf8700" fill-opacity="0.14" stroke="%23bf8700" stroke-width="2"/><path d="M16 9.5v8" stroke="%23bf8700" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="16" cy="22" r="1.5" fill="%23bf8700"/></svg>');
+}
+body.theme-dark dialog.error .dialog-header h1::before {
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23f85149" fill-opacity="0.16" stroke="%23f85149" stroke-width="2"/><path d="M11 11l10 10M21 11L11 21" stroke="%23f85149" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>');
+}
+body.theme-dark dialog.warning .dialog-header h1::before {
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23d29922" fill-opacity="0.16" stroke="%23d29922" stroke-width="2"/><path d="M16 9.5v8" stroke="%23d29922" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="16" cy="22" r="1.5" fill="%23d29922"/></svg>');
+}
+
+/* Scrollbars must not take up room, or the page jumps a few pixels whenever one appears
+   (for example when a toolbar dropdown opens). Touch scrolling is not affected. */
+html.ghd-android ::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Desktop's own dialogs: when the screen is short (keyboard open) the middle part scrolls, so the
+   header and the buttons stay inside the box instead of dropping out of it. */
+html.ghd-android dialog:not(.ghd-android-backdrop) {
+  max-height: calc(100vh - 16px);
+}
+html.ghd-android dialog:not(.ghd-android-backdrop) > form,
+html.ghd-android dialog:not(.ghd-android-backdrop) > form > fieldset {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100vh - 16px);
+}
+html.ghd-android dialog:not(.ghd-android-backdrop) .dialog-header,
+html.ghd-android dialog:not(.ghd-android-backdrop) .dialog-footer {
+  flex: none;
+}
+html.ghd-android dialog:not(.ghd-android-backdrop) .dialog-content {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Lines inside a dialog that carry their own icon (error and success banners, warnings under a field,
+   the server trust warning and so on): the icon moves up into the header as the same ring badge the
+   warning and error dialogs use, and the little inline icon goes. If a dialog has several the order
+   is success, then warning, then error, so the most serious one wins. */
+:root {
+  --flump-badge-warning: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23bf8700" fill-opacity="0.14" stroke="%23bf8700" stroke-width="2"/><path d="M16 9.5v8" stroke="%23bf8700" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="16" cy="22" r="1.5" fill="%23bf8700"/></svg>');
+  --flump-badge-error: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23cf222e" fill-opacity="0.14" stroke="%23cf222e" stroke-width="2"/><path d="M11 11l10 10M21 11L11 21" stroke="%23cf222e" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>');
+  --flump-badge-success: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%231a7f37" fill-opacity="0.14" stroke="%231a7f37" stroke-width="2"/><path d="M10.5 16.5l4 4 7-8" stroke="%231a7f37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>');
+}
+body.theme-dark {
+  --flump-badge-warning: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23d29922" fill-opacity="0.16" stroke="%23d29922" stroke-width="2"/><path d="M16 9.5v8" stroke="%23d29922" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="16" cy="22" r="1.5" fill="%23d29922"/></svg>');
+  --flump-badge-error: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23f85149" fill-opacity="0.16" stroke="%23f85149" stroke-width="2"/><path d="M11 11l10 10M21 11L11 21" stroke="%23f85149" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>');
+  --flump-badge-success: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%233fb950" fill-opacity="0.16" stroke="%233fb950" stroke-width="2"/><path d="M10.5 16.5l4 4 7-8" stroke="%233fb950" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>');
+}
+dialog:has(.dialog-success) { --flump-badge: var(--flump-badge-success); }
+dialog:has(.warning-helper-text, .input-description-warning, .enterprise-server-warning) { --flump-badge: var(--flump-badge-warning); }
+dialog:has(.dialog-error, .input-description-error) { --flump-badge: var(--flump-badge-error); }
+dialog:is(:has(.dialog-success), :has(.warning-helper-text, .input-description-warning, .enterprise-server-warning), :has(.dialog-error, .input-description-error)) .dialog-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.2;
+}
+dialog:is(:has(.dialog-success), :has(.warning-helper-text, .input-description-warning, .enterprise-server-warning), :has(.dialog-error, .input-description-error)) .dialog-header h1::before {
+  content: '';
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: var(--flump-badge);
+}
+dialog .dialog-banner > .octicon,
+dialog .warning-helper-text > .octicon,
+dialog .input-description-warning > .octicon,
+dialog .input-description-error > .octicon,
+dialog .enterprise-server-warning > .octicon {
+  display: none;
+}
+
+/* the logs dialog */
+.ghd-android-logs {
+  width: min(900px, calc(100vw - 32px));
+}
+.ghd-android-logs-text {
+  margin: 0;
+  max-height: calc(100vh - 200px);
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--box-border-color, rgba(128, 128, 128, 0.3));
+  background: var(--box-alt-background-color, rgba(128, 128, 128, 0.12));
+  font-family: var(--font-family-monospace, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* the buttons in the Reorder commits hint (a touch screen has no arrow keys or Enter) */
+.flump-reorder-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.flump-reorder-buttons .ghd-android-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 4px;
+  white-space: nowrap;
+  box-sizing: border-box;
+  height: var(--button-height, 25px) !important;
+  min-height: 0 !important;
+  max-height: var(--button-height, 25px) !important;
+  margin: 0;
+  align-self: flex-start;
+  font-weight: normal;
+}
+
+/* Edit layout mode: big touch handles on every drag bar */
+html.flump-layout-edit .resizable-component > .resize-handle {
+  width: 36px !important;
+  right: -18px !important;
+  touch-action: none;
+  background: linear-gradient(
+    to right,
+    transparent 16px,
+    var(--flump-layout-line, #0969da) 16px,
+    var(--flump-layout-line, #0969da) 20px,
+    transparent 20px
+  ) !important;
+  background-color: rgba(9, 105, 218, 0.18) !important;
+}
+.flump-layout-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 16px;
+  max-width: calc(100vw - 24px);
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--background-color, #fff);
+  color: var(--text-color, #24292f);
+  border: 1px solid var(--box-border-color, #d0d7de);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* The built-in editor */
+html.flump-editor-open { overflow: hidden; }
+.flump-ed {
+  position: fixed; inset: 0; z-index: 2147483200;
+  display: flex; flex-direction: column;
+  background: var(--background-color); color: var(--text-color);
+}
+.flump-ed-bar {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px; flex: none; overflow-x: auto;
+  background: var(--box-background-color, var(--background-color)); border-bottom: 1px solid var(--box-border-color);
+}
+.flump-ed-bar .ghd-android-btn { flex: none; }
+#flump-ed-tree-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; }
+#flump-ed-tree-btn .pane { opacity: 0; }
+.flump-ed.tree-open #flump-ed-tree-btn .pane { opacity: .9; }
+.flump-ed-bar .ghd-android-btn.on { background: var(--button-primary-background, #0969da); color: #fff; border-color: transparent; }
+.flump-ed-bar .ghd-android-btn:disabled { opacity: .45; }
+/* on/off buttons: outlined when off, filled when on */
+.flump-ed-bar .ghd-android-btn.toggle { background: transparent; border-color: var(--text-secondary-color, #888); color: inherit; }
+.flump-ed-bar .ghd-android-btn.toggle.on,
+.flump-ed.tree-open #flump-ed-tree-btn { background: var(--button-primary-background, #0969da); color: #fff; border-color: transparent; }
+.flump-ed-title { font-weight: 600; margin-right: auto; padding: 0 8px; white-space: nowrap; }
+.flump-ed-main { flex: 1; display: flex; min-height: 0; }
+#flump-ed-tree {
+  display: none; width: 230px; flex: none; overflow: auto; padding-bottom: 12px;
+  background: var(--box-background-color, var(--background-color)); border-right: 1px solid var(--box-border-color);
+}
+.flump-ed.tree-open #flump-ed-tree { display: block; }
+@media (max-width: 799px) { .flump-ed.tree-open #flump-ed-tree { position: absolute; z-index: 5; top: 47px; bottom: 90px; box-shadow: 4px 0 16px rgba(0,0,0,.4); } }
+.flump-ed-treehead { padding: 8px 12px; font-weight: 600; color: var(--text-secondary-color); }
+.flump-ed-row-item { padding: 8px 10px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.flump-ed-row-item.dir { color: var(--text-secondary-color); }
+.flump-ed-row-item.sel { background: var(--box-selected-active-background-color, rgba(128,128,128,.25)); }
+.flump-ed-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: #dbab09; flex: none; }
+.flump-ed-center { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#flump-ed-tabs { display: flex; flex: none; overflow-x: auto; background: var(--box-background-color, var(--background-color)); border-bottom: 1px solid var(--box-border-color); }
+.flump-ed-tab { display: flex; align-items: center; gap: 8px; padding: 8px 12px; white-space: nowrap; color: var(--text-secondary-color); border-right: 1px solid var(--box-border-color); }
+.flump-ed-tab.sel { color: var(--text-color); background: var(--background-color); box-shadow: inset 0 2px 0 var(--button-primary-background, #0969da); }
+.flump-ed-x { font-size: 18px; line-height: 1; padding: 0 4px; }
+#flump-ed-host { flex: 1; min-height: 0; }
+#flump-ed-host .cm-editor { height: 100%; font-size: var(--flump-ed-size, 15px); }
+#flump-ed-host .cm-editor.cm-focused { outline: none; }
+#flump-ed-host .cm-scroller { font-family: var(--font-family-monospace, ui-monospace, monospace); }
+#flump-ed-keys {
+  display: flex; gap: 4px; padding: 4px 8px; flex: none; overflow-x: auto;
+  background: var(--box-background-color, var(--background-color)); border-top: 1px solid var(--box-border-color);
+}
+#flump-ed-keys button {
+  flex: none; min-width: 40px; height: 36px; padding: 0 10px; border: 0; background: transparent;
+  color: inherit; font: inherit; font-weight: 600; border-radius: 4px;
+}
+#flump-ed-keys button.on { background: var(--button-primary-background, #0969da); color: #fff; }
+.flump-ed-sep { flex: none; width: 1px; margin: 4px 4px; background: var(--box-border-color); }
+.flump-ed-status { display: flex; gap: 16px; padding: 3px 12px; flex: none; font-size: 12px; background: var(--button-primary-background, #0969da); color: #fff; }
+.flump-ed-status span:last-child { margin-left: auto; }
+.flump-ed-modal { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.5); }
+.flump-ed-box { padding: 16px; border-radius: 8px; max-width: 360px; background: var(--background-color); border: 1px solid var(--box-border-color); }
+.flump-ed-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.flump-ed-toast { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); z-index: 10; padding: 10px 14px; border-radius: 6px; background: #24292f; color: #fff; }
+
+/* ---- Phone layout: a narrow screen shows one pane at a time, at normal size ---- */
+html.ghd-narrow body { min-width: 0; }
+html.ghd-narrow #app-menu-bar { overflow-x: auto; }
+
+/* toolbar: two buttons per row */
+html.ghd-narrow #desktop-app-toolbar { height: auto; flex-wrap: wrap; }
+html.ghd-narrow #desktop-app-toolbar > * {
+  flex: 1 1 50% !important; width: auto !important; min-width: 0 !important;
+  height: var(--toolbar-height); box-sizing: border-box;
+}
+html.ghd-narrow #desktop-app-toolbar .sidebar-section { width: auto !important; }
+html.ghd-narrow #desktop-app-toolbar .toolbar-button .title,
+html.ghd-narrow #desktop-app-toolbar .toolbar-button .description {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.ghd-narrow .foldout { width: 100vw !important; max-width: 100vw !important; }
+
+/* the repository: lists, or one item's details */
+html.ghd-narrow #repository { flex-direction: column; }
+html.ghd-narrow #repository .resize-handle { display: none !important; }
+html.ghd-narrow #repository > .focus-container { flex: 1 1 auto; min-height: 0; width: 100%; }
+html.ghd-narrow #repository-sidebar {
+  width: 100% !important; max-width: none !important; min-width: 0 !important; border-right: 0;
+}
+html.ghd-narrow #repository:not(.flump-detail) > :not(.focus-container):not(.flump-back) { display: none !important; }
+html.ghd-narrow #repository.flump-detail > .focus-container { display: none; }
+html.ghd-narrow #repository.flump-detail > :not(.flump-back) {
+  flex: 1 1 auto; min-height: 0; width: 100% !important; max-width: none !important;
+}
+.flump-back { display: none; }
+html.ghd-narrow #repository.flump-detail > .flump-back {
+  display: flex; align-items: center; flex: none; height: 44px; padding: 0 14px; font-weight: 600;
+  background: var(--box-background-color, var(--background-color)); border-bottom: 1px solid var(--box-border-color);
+}
+
+/* a commit's details: the file list above, the diff below */
+html.ghd-narrow #history .commit-details { flex-direction: column; }
+html.ghd-narrow #history .commit-details > .resizable-component {
+  width: 100% !important; max-width: none !important; min-width: 0 !important;
+  max-height: 34%; flex: none; border-right: 0; border-bottom: 1px solid var(--box-border-color);
+}
+html.ghd-narrow #history .commit-details > :not(.resizable-component) { flex: 1 1 auto; min-height: 0; min-width: 0; }
+
+/* the welcome screen */
+html.ghd-narrow #no-repositories { padding: 14px; align-items: flex-start; overflow-y: auto; }
+html.ghd-narrow #no-repositories header h1 { font-size: 28px; }
+html.ghd-narrow #no-repositories .content { flex-direction: column; }
+html.ghd-narrow #no-repositories .content > .content-pane {
+  max-width: 100% !important; width: 100% !important; padding: 0 !important; margin-bottom: 14px;
+}
+html.ghd-narrow #no-repositories .no-repositories-graphic-top,
+html.ghd-narrow #no-repositories .no-repositories-graphic-bottom { display: none; }
+
+/* dialogs and popovers stay on the screen */
+html.ghd-narrow dialog:not(.ghd-android-backdrop) { max-width: calc(100vw - 12px) !important; }
+
+/* Options on a phone: the tab list becomes a row across the top and the page uses the full width */
+html.ghd-narrow dialog#preferences { width: calc(100vw - 12px) !important; }
+html.ghd-narrow #preferences .preferences-container { flex-direction: column; }
+html.ghd-narrow #preferences .tab-bar.vertical {
+  flex-direction: row; overflow-x: auto; padding: 0; border-bottom: 1px solid var(--box-border-color);
+}
+html.ghd-narrow #preferences .tab-bar.vertical .tab-bar-item {
+  min-width: 0; flex: none; margin: 4px 2px; white-space: nowrap;
+}
+html.ghd-narrow #preferences .tab-container { border-left: 0; }
+html.ghd-narrow #preferences .dialog-content { min-height: 0 !important; }
+
+/* Find, Replace and Go to line panels: a fixed size that doesn't follow the font size, in the app's own look */
+#flump-ed-host .cm-panels { font-size: 14px; max-height: 45vh; overflow: auto; border-top: 1px solid var(--box-border-color); }
+#flump-ed-host .cm-panels .cm-panel { padding: 8px 12px; }
+#flump-ed-host .cm-panels .cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-right: 36px; }
+#flump-ed-host .cm-panels .cm-search br { display: none; }
+#flump-ed-host .cm-panels label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; margin: 0 6px 0 0; }
+#flump-ed-host .cm-panels input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--button-primary-background, #0969da); }
+#flump-ed-host .cm-panels .cm-textfield {
+  height: var(--button-height, 25px); box-sizing: border-box; padding: 0 8px; margin: 0; font-size: 14px;
+  background: var(--background-color); color: var(--text-color);
+  border: 1px solid var(--box-border-color); border-radius: var(--border-radius, 4px);
+}
+#flump-ed-host .cm-panels .cm-button {
+  height: var(--button-height, 25px); box-sizing: border-box; padding: 0 12px; margin: 0; font-size: 14px; line-height: 1;
+  background: var(--button-background, #f6f8fa) none; color: inherit;
+  border: 1px solid var(--box-border-color, #d0d7de); border-radius: var(--border-radius, 4px);
+}
+#flump-ed-host .cm-panels .cm-gotoLine { display: flex; align-items: center; gap: 6px; font-size: 14px; padding-right: 36px; }
+#flump-ed-host .cm-panels button[name=close] { font-size: 20px; padding: 0 10px; color: var(--text-secondary-color); background: none; border: 0; }
+
+/* when the whole page is zoomed, dialogs still fit the screen (lengths are scaled by the zoom, so divide it back out) */
+dialog:not(.ghd-android-backdrop) {
+  max-width: calc((100vw - 12px) / var(--flump-zoom, 1)) !important;
+  max-height: calc((100vh - 12px) / var(--flump-zoom, 1)) !important;
+}
+
+/* About: the repository link sits the same distance under the Check for Updates button as the text above it
+   (the button has a 14px gap above and none below, the link's bottom margin keeps the Terms and License lines where they were) */
+/* (this selector is longer than Desktop's own `p.no-padding { margin-bottom: 0 }`, so the bottom margin really applies) */
+dialog#about .dialog-content p.no-padding.flump-repo-link { margin: 4px 0 20px; padding: 0; }
+
+/* Branch dropdown with the keyboard up: the window gets shorter but the list kept its old height, so the tab bar and
+   the merge button were squeezed away. Let the middle part shrink instead (the list then measures itself again). */
+#foldout-container .branches-container > .tab-bar { flex-shrink: 0; }
+#foldout-container .branches-container > :last-child:not(.branches-container-panel):not(.tab-bar) { flex-shrink: 0; }
+#foldout-container .branches-container > .branches-container-panel { min-height: 0; overflow: hidden; }
+#foldout-container .branches-container > .branches-container-panel > * { min-height: 0; }
+
+/* Repository and worktree dropdowns with the keyboard up: same fix. The search box and the Add button keep their
+   size and the list in between is what gets shorter. */
+#foldout-container .foldout { overflow: hidden; }
+#foldout-container .repository-list, #foldout-container .worktree-list { min-height: 0; max-height: 100%; }
+#foldout-container .filter-list { min-height: 0; }
+#foldout-container .filter-list > .filter-field-row { flex-shrink: 0; }
+#foldout-container .filter-list > .filter-list-container { min-height: 0; overflow: hidden; }
+#foldout-container .filter-list > .filter-list-container > * { min-height: 0; }
+#foldout-container .filter-list > :not(.filter-field-row):not(.filter-list-container) { flex-shrink: 0; }
+
+/* In-app "Open with" list */
+.flump-pick-list { overflow-y: auto; max-height: min(55vh, 420px); margin: 2px -8px; }
+.flump-pick-line { display: flex; align-items: center; }
+.flump-pick-star { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--text-secondary-color, #959da5); font-size: 22px; line-height: 1; }
+.flump-pick-star.on { color: #e3b341; }
+.flump-pick-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; }
+.flump-pick-row:active { background: var(--box-hover-background-color, rgba(128, 128, 128, 0.25)); }
+.flump-pick-row img, .flump-pick-noicon { width: 40px; height: 40px; flex: none; border-radius: 8px; }
+.flump-pick-name { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ghd-android-logs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Trash */
+.flump-trash-list { overflow-y: auto; max-height: min(55vh, 420px); margin: 6px -8px 0; }
+.flump-trash-row { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid var(--box-border-color, #d0d7de); }
+.flump-trash-info { flex: 1; min-width: 0; }
+.flump-trash-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.flump-trash-name { font-size: 14px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flump-trash-time { flex: none; font-size: 12px; opacity: 0.7; white-space: nowrap; }
+.flump-trash-sub { font-size: 12px; opacity: 0.7; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flump-trash-actions { flex: none; display: flex; gap: 8px; }
+.ghd-android-btn.flump-trash-del { background: transparent; color: var(--color-deleted, #d73a49); border: 1px solid var(--color-deleted, #d73a49); }
+.flump-trash-empty { padding: 16px 8px; opacity: 0.7; }
+.ghd-android-dialog .flump-trash-list + .ghd-android-dialog-buttons { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--box-border-contrast-color, var(--box-border-color, #6a737d)); }
+
+/* The little icon at the left of the menu bar (Desktop only draws one on Windows) */
+html.ghd-android #desktop-app-title-bar::before {
+  content: '';
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 3px 0 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2214 14 80 80%22%3E%3Cpath fill=%22%23D91E2B%22 d=%22M54%2C38.1L23.8%2C70.4L42.5%2C64.2L37.8%2C79L54%2C59.2Z%22/%3E%3Cpath stroke=%22%23fff%22 stroke-width=%225.6%22 stroke-linecap=%22round%22 fill=%22none%22 d=%22M54%2C40.4L54%2C71.5 M54%2C51.5C54%2C51.5 73.4%2C51.5 74.5%2C36.4%22/%3E%3Ccircle cx=%2254%22 cy=%2228.9%22 r=%228.1%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2274.5%22 cy=%2227%22 r=%225.6%22 fill=%22%23FFD21F%22/%3E%3Ccircle cx=%2254%22 cy=%2280.9%22 r=%225.6%22 fill=%22%23FFD21F%22/%3E%3C/svg%3E") center / contain no-repeat;
+}

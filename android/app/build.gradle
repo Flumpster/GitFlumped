@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+}
+
+def appVersion = (findProperty('appVersion') ?: '4.0.0').toString()
+def appVersionCode = (findProperty('appVersionCode') ?: '1').toString().toInteger()
+def keystoreFile = System.getenv('ANDROID_KEYSTORE_FILE')
+
+android {
+    namespace 'app.flumpd'
+    compileSdk 34
+
+    defaultConfig {
+        // The id is exactly 10 characters on purpose: the bundled git is built for
+        // /data/data/com.termux/..., and we patch that path to /data/data/app.flumpd/...
+        // byte for byte, which only works when both names have the same length.
+        applicationId 'app.flumpd'
+        minSdk 26
+        // Targeting 28 keeps Android allowing us to execute the bundled git binaries
+        // from the app's private storage.
+        targetSdk 28
+        versionCode appVersionCode
+        versionName appVersion
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile) {
+                storeFile file(keystoreFile)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (!keystoreFile) {
+                throw new GradleException('No release keystore (ANDROID_KEYSTORE_FILE). Release builds are never signed with a debug key.')
+            }
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    androidResources {
+        noCompress 'zip'
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
