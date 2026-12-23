@@ -41,6 +41,8 @@ public class TerminalActivity extends Activity implements TerminalSessionClient,
     private boolean alt;
     private Button ctrlButton;
     private Button altButton;
+    private Thread.UncaughtExceptionHandler previousHandler;
+    private Thread.UncaughtExceptionHandler crashHandler;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -48,18 +50,24 @@ public class TerminalActivity extends Activity implements TerminalSessionClient,
         // a crash in here would take the whole app down, so keep its stack trace and show it next time
         final File crashFile = new File(getFilesDir(), "terminal-crash.txt");
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+        previousHandler = previous;
+        crashHandler = (t, e) -> {
             try {
                 java.io.StringWriter sw = new java.io.StringWriter();
                 e.printStackTrace(new java.io.PrintWriter(sw));
-                java.io.FileWriter fw = new java.io.FileWriter(crashFile);
-                fw.write(sw.toString());
-                fw.close();
+                String trace = sw.toString();
+                // only a crash of the terminal's own code, not one elsewhere in the app
+                if (trace.contains("app.flumpd.TerminalActivity") || trace.contains("com.termux.")) {
+                    java.io.FileWriter fw = new java.io.FileWriter(crashFile);
+                    fw.write(trace);
+                    fw.close();
+                }
             } catch (Exception ignored) {
                 // nothing more can be done
             }
             if (previous != null) previous.uncaughtException(t, e);
-        });
+        };
+        Thread.setDefaultUncaughtExceptionHandler(crashHandler);
         if (crashFile.exists()) {
             String text;
             try {
@@ -168,7 +176,44 @@ public class TerminalActivity extends Activity implements TerminalSessionClient,
     @Override
     protected void onDestroy() {
         if (session != null) session.finishIfRunning();
+        if (Thread.getDefaultUncaughtExceptionHandler() == crashHandler) {
+            Thread.setDefaultUncaughtExceptionHandler(previousHandler);
+        }
         super.onDestroy();
+    }
+
+    /** Back closes the terminal, but asks first while a command is running in it. */
+    @Override
+    public void onBackPressed() {
+        if (!commandRunning()) {
+            super.onBackPressed();
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setMessage("A command is still running. Close the terminal and stop it?")
+                .setPositiveButton("Close", (d, w) -> finish())
+                .setNegativeButton("Keep open", null)
+                .show();
+    }
+
+    /** Whether the shell has started something that hasn't finished. */
+    private boolean commandRunning() {
+        if (session == null || !session.isRunning()) return false;
+        String shellPid = String.valueOf(session.getPid());
+        File[] all = new File("/proc").listFiles();
+        if (all == null) return false;
+        for (File d : all) {
+            if (!d.getName().matches("[0-9]+")) continue;
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(new File(d, "stat")))) {
+                // "pid (name) state parent ...", where the name may hold spaces
+                String line = r.readLine();
+                String[] after = line.substring(line.lastIndexOf(')') + 2).split(" ");
+                if (after[1].equals(shellPid) && !after[0].equals("Z")) return true;
+            } catch (Exception ignored) {
+                // gone already, or not ours to look at
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ keys row

@@ -17,14 +17,16 @@ async function isFolder(path: string) {
 export async function openInApp(pkg: string, name: string, target: string) {
   if (await isFolder(target)) {
     const rel = target.replace(/^\/storage\/emulated\/0\/?/, '')
-    const trail = rel ? rel.split('/').join('  ›  ') : '(top level)'
+    const card = /^\/storage\/(?!emulated\/)[^/]+\/?/.exec(target)
+    const shown = card ? target.slice(card[0].length) : rel
+    const trail = shown ? shown.split('/').join('  ›  ') : '(top level)'
     const choice = await showMessageBoxOverlay({
       message: `Open this folder in ${name}`,
       detail:
         `${name} can't be handed a whole folder by another app, so you pick it inside ${name}.\n\n` +
         `1. Continue opens ${name}.\n` +
         `2. Choose Add folder (or Open folder).\n` +
-        `3. In its file browser, go to the folder below, starting from Internal storage.\n` +
+        `3. In its file browser, go to the folder below, starting from ${card ? 'the SD card' : 'Internal storage'}.\n` +
         `4. Tap the tick button to open it.\n\n` +
         `Folder:\n${trail}\n\n` +
         `Full path: ${target}`,
@@ -126,5 +128,5 @@ export async function openWithPicker(target: string) {
   buttons.appendChild(cancel)
   box.appendChild(buttons)
   backdrop.appendChild(box)
-  showLayer(backdrop)
+  showLayer(backdrop, () => backdrop.remove())
 }

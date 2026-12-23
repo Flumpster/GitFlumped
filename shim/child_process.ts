@@ -93,6 +93,11 @@ export class ChildProcess extends EventEmitter {
   private ready: Promise<unknown> = Promise.resolve()
   private startFn: ((stdin?: string) => Promise<number>) | null = null
   private onStart: ((p: Promise<number>) => void) | null = null
+  // a kill that arrives before the process has been asked for stops it from starting at all
+  private requested = false
+  private signalSent: string | number = 'SIGTERM'
+  private killedEarly: string | null = null
+  private releaseHold: (() => void) | null = null
 
   private startNow() {
     if (this.spawned || !this.startFn) {
@@ -170,7 +175,16 @@ export class ChildProcess extends EventEmitter {
     })
 
     this.startFn = async (stdin?: string) => {
-      await holdFetchWhileHidden(file, args)
+      if (!this.killedEarly) {
+        await Promise.race([
+          holdFetchWhileHidden(file, args),
+          new Promise<void>(r => (this.releaseHold = r)),
+        ])
+      }
+      if (this.killedEarly) {
+        throw { killedEarly: this.killedEarly }
+      }
+      this.requested = true
       return call<number>('proc.spawn', this.streamId, {
         file,
         args,
@@ -187,10 +201,22 @@ export class ChildProcess extends EventEmitter {
     started.then(
       pid => {
         this.pid = pid
+        if (this.killed) {
+          // the kill may have overtaken the start
+          call('proc.kill', this.streamId, this.signalSent).catch(() => {})
+        }
         this.emit('spawn')
       },
       e => {
         unlisten(this.streamId)
+        if (e?.killedEarly) {
+          this.signalCode = e.killedEarly
+          this.stdout?.push(null)
+          this.stderr?.push(null)
+          this.emit('exit', null, this.signalCode)
+          this.emit('close', null, this.signalCode)
+          return
+        }
         const err: any = new Error(`spawn ${file} ${e.code ?? 'ENOENT'}`)
         err.code = e.code ?? 'ENOENT'
         err.errno = -2
@@ -207,6 +233,12 @@ export class ChildProcess extends EventEmitter {
 
   public kill(signal: string | number = 'SIGTERM') {
     this.killed = true
+    this.signalSent = signal
+    if (!this.requested) {
+      this.killedEarly = typeof signal === 'string' ? signal : 'SIGTERM'
+      this.releaseHold?.()
+      return true
+    }
     call('proc.kill', this.streamId, signal).catch(() => {})
     return true
   }
@@ -284,7 +316,8 @@ export function spawn(file: string, args?: any, options?: SpawnOptions) {
       const err: any = new Error('The operation was aborted')
       err.name = 'AbortError'
       err.code = 'ABORT_ERR'
-      cp.emit('error', err)
+      // later, so a signal that was already aborted still finds the caller's listeners
+      queueMicrotask(() => cp.emit('error', err))
     }
     if (s.aborted) {
       onAbort()

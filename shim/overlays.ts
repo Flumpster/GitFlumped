@@ -26,12 +26,25 @@ document.addEventListener(
 
 // Desktop's own dialogs live in the browser's top layer, so our overlays must
 // be modal dialogs too or they open behind them.
-export function showLayer(d: HTMLElement) {
+export function showLayer(d: HTMLElement, onBack?: () => void) {
+  ;(d as any).__flumpBack = onBack
   d.addEventListener('cancel', e => e.preventDefault())
   document.body.appendChild(d)
   try {
     ;(d as HTMLDialogElement).showModal()
   } catch (_) {}
+}
+
+// Android's Back button closes the popup on top. One that has nothing safe to close with (a download
+// in progress, say) lets Back send the app to the background as usual.
+;(window as any).__flumpOverlayBack = () => {
+  const all = document.querySelectorAll('dialog.ghd-android-backdrop')
+  const back = (all[all.length - 1] as any)?.__flumpBack
+  if (!back) {
+    return false
+  }
+  back()
+  return true
 }
 
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -65,14 +78,14 @@ export function showPopupMenu(items: any[], onClose: () => void) {
   const backdrop = el('dialog', 'ghd-android-backdrop ghd-android-transparent')
   const menu = el('div', 'ghd-android-menu')
   backdrop.appendChild(menu)
-  showLayer(backdrop)
-
   let done = false
+  showLayer(backdrop, () => close())
   const close = () => {
     if (done) {
       return
     }
     done = true
+    window.removeEventListener('resize', place)
     backdrop.remove()
     onClose()
   }
@@ -129,7 +142,7 @@ export function showPopupMenu(items: any[], onClose: () => void) {
 
   // The page can be zoomed (CSS zoom on the root), which scales left, top and sizes. So the menu is
   // put roughly where the finger was, measured on the real screen, and then nudged onto the screen.
-  const place = () => {
+  function place() {
     const z = Number((document.documentElement.style as any).zoom) || 1
     menu.style.maxHeight = `${(innerHeight - 16) / z}px`
     menu.style.left = `${lastX / z}px`
@@ -141,6 +154,9 @@ export function showPopupMenu(items: any[], onClose: () => void) {
     menu.style.top = `${parseFloat(menu.style.top) + (wantY - r.top) / z}px`
   }
   place()
+  // A menu opened while the keyboard is up (long press in a list with a search box) was sized for the
+  // shorter window, which cut off its last items such as Remove. Size it again when the window changes.
+  window.addEventListener('resize', place)
 
   backdrop.addEventListener('pointerdown', e => {
     if (e.target === backdrop) {
@@ -184,7 +200,15 @@ export function showMessageBoxOverlay(o: {
     })
     box.appendChild(row)
     backdrop.appendChild(box)
-    showLayer(backdrop)
+    // Back means the cancel button. With several buttons and none that cancels, it does nothing.
+    const cancel =
+      o.cancelId ?? (buttons.length === 1 ? 0 : buttons.findIndex(b => /^(cancel|no|later|close)$/i.test(stripMnemonic(b))))
+    showLayer(backdrop, () => {
+      if (cancel >= 0) {
+        backdrop.remove()
+        resolve(cancel)
+      }
+    })
   })
 }
 
@@ -222,7 +246,7 @@ export function showLogsOverlay(text: string, onCopy: () => void, onShare: () =>
   row.append(copy, share, close)
   box.appendChild(row)
   backdrop.appendChild(box)
-  showLayer(backdrop)
+  showLayer(backdrop, () => backdrop.remove())
   // newest lines are at the bottom of each file, start there
   pre.scrollTop = 0
 }
@@ -350,7 +374,7 @@ export function showFileBrowser(o: {
       )
     }
     box.appendChild(row)
-    showLayer(backdrop)
+    showLayer(backdrop, () => finish(null))
 
     const start =
       o.defaultPath && o.mode !== 'save' ? o.defaultPath : o.defaultPath ? o.defaultPath.replace(/\/[^/]*$/, '') : env.documents

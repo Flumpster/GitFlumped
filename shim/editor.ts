@@ -389,7 +389,21 @@ function switchTo(d: Doc) {
   updateButtons()
 }
 
+// a fast second tap must not open the same file in a second tab
+const opening = new Set<string>()
 async function openFile(path: string) {
+  if (opening.has(path)) {
+    return
+  }
+  opening.add(path)
+  try {
+    await openFileNow(path)
+  } finally {
+    opening.delete(path)
+  }
+}
+
+async function openFileNow(path: string) {
   const have = docs.find(d => d.path === path)
   if (have) {
     switchTo(have)
@@ -511,7 +525,13 @@ async function closeDoc(d: Doc) {
 }
 
 /** Closes the editor. Returns false if the person cancelled. */
-async function closeEditor(): Promise<boolean> {
+let closing: Promise<boolean> | null = null
+function closeEditor(): Promise<boolean> {
+  closing = closing ?? closeEditorNow().finally(() => (closing = null))
+  return closing
+}
+
+async function closeEditorNow(): Promise<boolean> {
   if (cur && view) {
     cur.state = view.state
   }
@@ -795,6 +815,13 @@ export async function openInEditor(path: string) {
 ;(window as any).__flumpEditorBack = () => {
   if (!root) {
     return false
+  }
+  // with a question on screen, Back answers it with Cancel (or its only button)
+  const asked = Array.from(root.querySelectorAll('.flump-ed-modal')).pop()
+  if (asked) {
+    const buttons = Array.from(asked.querySelectorAll('button'))
+    ;(buttons.find(b => b.textContent === 'Cancel') ?? buttons[0])?.click()
+    return true
   }
   void closeEditor()
   return true

@@ -17,7 +17,25 @@ import java.io.FileNotFoundException;
  * Only links the app itself has made and granted can be opened, nothing else is exposed.
  */
 public class FileShare extends ContentProvider {
-    static final String ROOT = "/storage/emulated/0";
+    private static final String INTERNAL = "/storage/emulated/0";
+
+    /** Internal shared storage or an SD card / USB drive, the places other apps can be given. */
+    static boolean isShared(String path) {
+        return path.equals(INTERNAL) || path.startsWith(INTERNAL + "/")
+                || path.matches("/storage/(?!emulated(/|$)|self(/|$))[^/]+(/.*)?");
+    }
+
+    /** The Files app's address for a folder in shared storage. */
+    static Uri folderUri(String path) {
+        String volume = "primary";
+        String root = INTERNAL;
+        if (!path.equals(INTERNAL) && !path.startsWith(INTERNAL + "/")) {
+            volume = path.split("/")[2];
+            root = "/storage/" + volume;
+        }
+        String rel = path.length() > root.length() ? path.substring(root.length() + 1) : "";
+        return Uri.parse("content://com.android.externalstorage.documents/document/" + volume + "%3A" + Uri.encode(rel));
+    }
 
     static Uri uriFor(String authority, File f) {
         return new Uri.Builder().scheme("content").authority(authority)
@@ -30,7 +48,7 @@ public class FileShare extends ContentProvider {
         File f = new File("/" + p.substring(3));
         try {
             String c = f.getCanonicalPath();
-            if (!c.startsWith(ROOT + "/")) throw new FileNotFoundException("outside shared storage");
+            if (!isShared(c)) throw new FileNotFoundException("outside shared storage");
         } catch (java.io.IOException e) {
             throw new FileNotFoundException(e.getMessage());
         }

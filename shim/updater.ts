@@ -131,7 +131,8 @@ function view(o: View) {
   add(o.ok, o.onOk, true)
   box.appendChild(row)
   backdrop.appendChild(box)
-  showLayer(backdrop)
+  // not while there is a progress bar: there the button stops the download
+  showLayer(backdrop, o.onNo && (o.pct === undefined || o.pct === null) ? o.onNo : undefined)
   current = backdrop
   live = { title: titleEl, text: textEl, fill, key: `${o.ok ?? ''}|${o.no ?? ''}` }
 }

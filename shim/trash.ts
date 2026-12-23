@@ -26,7 +26,7 @@ function sizeText(n: number) {
 
 /** Where an item came from: its folder, without the storage prefix, as "Documents › GitHub". */
 function fromText(path: string) {
-  const parent = path.replace(/\/[^/]*$/, '').replace(/^\/storage\/emulated\/0\/?/, '').replace(/^\//, '')
+  const parent = path.replace(/\/[^/]*$/, '').replace(/^\/storage\/emulated\/0\/?/, '').replace(/^\/storage\/[^/]+/, 'SD card').replace(/^\//, '')
   return parent ? `From ${parent.split('/').join(' › ')}` : 'From Internal storage'
 }
 
@@ -129,5 +129,5 @@ export async function showTrash() {
     }
   }
   await draw()
-  showLayer(backdrop)
+  showLayer(backdrop, () => backdrop.remove())
 }

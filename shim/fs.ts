@@ -154,7 +154,7 @@ export const constants = {
   O_EXCL: 0o200,
   O_TRUNC: 0o1000,
   O_APPEND: 0o2000,
-  O_NOFOLLOW: 0o400000,
+  O_NOFOLLOW: 0o100000, // the arm64 value, which differs from x86
   COPYFILE_EXCL: 1,
   S_IFMT,
   S_IFREG,
@@ -336,8 +336,19 @@ export class FileHandle {
     return decode(b64ToBytes(b64), encOf(o))
   }
   public async write(data: any, ...rest: any[]) {
-    const bytes = toBytes(data)
-    const position = typeof rest[0] === 'number' && typeof data !== 'string' ? null : null
+    // write(string, position, encoding) or write(buffer, offset, length, position)
+    let bytes: Uint8Array
+    let position: number | null = null
+    if (typeof data === 'string') {
+      bytes = toBytes(data, rest[1])
+      position = typeof rest[0] === 'number' ? rest[0] : null
+    } else {
+      const o = rest[0] && typeof rest[0] === 'object' ? rest[0] : { offset: rest[0], length: rest[1], position: rest[2] }
+      const all = toBytes(data)
+      const offset = o.offset ?? 0
+      bytes = all.subarray(offset, offset + (o.length ?? all.length - offset))
+      position = typeof o.position === 'number' ? o.position : null
+    }
     const n: number = await c('write', this.path, 'fs.fwrite', this.fd, bytesToB64(bytes), position)
     return { bytesWritten: n, buffer: data }
   }

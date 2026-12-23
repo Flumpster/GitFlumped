@@ -259,7 +259,11 @@ public class MainActivity extends Activity {
 
     /** The folder of a repository chosen from the icon's shortcuts. */
     private static String repoOf(Intent i) {
-        return i == null ? null : i.getStringExtra("flump.repo");
+        if (i == null) return null;
+        String repo = i.getStringExtra("flump.repo");
+        // used once, so a screen that is rebuilt doesn't open it again
+        i.removeExtra("flump.repo");
+        return repo;
     }
 
     /** A tap on one of our notifications carries the notification id and its info. */
@@ -389,13 +393,13 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // inside the page, Back first closes the developer tools, then the editor or goes from a phone's details to its list
+        // inside the page, Back first closes one of the app's own popups, then the developer tools, then the editor or goes from a phone's details to its list
         if (web == null) {
             moveTaskToBack(true);
             return;
         }
         web.evaluateJavascript(
-            "(window.__flumpDevToolsBack&&window.__flumpDevToolsBack())||(window.__flumpEditorBack&&window.__flumpEditorBack())||(window.__flumpPhoneBack&&window.__flumpPhoneBack())||false",
+            "(window.__flumpOverlayBack&&window.__flumpOverlayBack())||(window.__flumpDevToolsBack&&window.__flumpDevToolsBack())||(window.__flumpEditorBack&&window.__flumpEditorBack())||(window.__flumpPhoneBack&&window.__flumpPhoneBack())||false",
             v -> {
                 if (!"true".equals(v)) {
                     // Desktop has no concept of "back": keep the app alive in the background

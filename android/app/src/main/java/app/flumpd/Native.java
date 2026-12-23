@@ -440,12 +440,14 @@ final class Native {
     }
 
     /** Moves a file or folder. Across storage areas a rename isn't possible, so it is copied and then removed. */
-    private void moveTree(String from, String to) throws Exception {
+    // Returns null, or what stopped the original being removed after the copy was already complete. The copy is
+    // never thrown away at that point: part of the original may be gone, so it can be the only whole one.
+    private Exception moveTree(String from, String to) throws Exception {
         File parent = new File(to).getParentFile();
         if (parent != null) parent.mkdirs();
         try {
             Os.rename(from, to);
-            return;
+            return null;
         } catch (ErrnoException ignored) {
             // another storage area: copy instead
         }
@@ -455,7 +457,12 @@ final class Native {
             rm(to, true, true, false);
             throw t;
         }
-        rm(from, true, true, false);
+        try {
+            rm(from, true, true, false);
+        } catch (Exception e) {
+            return e;
+        }
+        return null;
     }
 
     private JSONObject trashMove(String path) throws Exception {
@@ -464,8 +471,9 @@ final class Native {
         File dir = new File(trashDir(), id);
         dir.mkdirs();
         File item = new File(dir, "item");
+        Exception left;
         try {
-            moveTree(path, item.getPath());
+            left = moveTree(path, item.getPath());
         } catch (Throwable t) {
             rm(dir.getPath(), true, true, false);
             throw t;
@@ -480,6 +488,7 @@ final class Native {
         try (FileOutputStream o = new FileOutputStream(new File(dir, "meta.json"))) {
             o.write(meta.toString().getBytes("UTF-8"));
         }
+        if (left != null) throw new Err("EIO", "Couldn’t remove all of it. A complete copy is in File > Trash", path);
         return meta;
     }
 
@@ -544,7 +553,11 @@ final class Native {
             else return "exists";
         }
         moveTree(new File(dir, "item").getPath(), target);
-        rm(dir.getPath(), true, true, false);
+        try {
+            rm(dir.getPath(), true, true, false);
+        } catch (Exception ignored) {
+            // the restore itself worked, a leftover in the Trash expires on its own
+        }
         return "ok:" + target;
     }
 
@@ -891,14 +904,15 @@ final class Native {
     }
 
     // A git command that was cut off (app closed, killed) leaves its lock file behind, and every later
-    // command then fails. Nothing else on the device runs git here, so a lock with no git running in
-    // that repository is stale and is removed.
+    // command then fails. A lock with no git running in that repository, neither ours nor one started in the
+    // in-app terminal, is stale and is removed.
     private void removeStaleLocks(java.util.List<String> cmd, String cwd) {
         try {
             if (cwd == null || cwd.isEmpty() || cmd.isEmpty() || !cmd.get(0).endsWith("/git")) return;
             for (Proc p : procs.values()) {
                 if (cwd.equals(p.cwd)) return;
             }
+            if (gitRunningIn(cwd)) return;
             String[] names = {"index.lock", "HEAD.lock", "shallow.lock", "packed-refs.lock", "config.lock"};
             for (String n : names) {
                 File f = new File(cwd, ".git/" + n);
@@ -908,6 +922,30 @@ final class Native {
         } catch (Throwable ignored) {
             // best effort
         }
+    }
+
+    /** Any git of this app's user working in this folder, the terminal's included (Android hides other apps'). */
+    private boolean gitRunningIn(String cwd) throws Exception {
+        String root = new File(cwd).getCanonicalPath();
+        File[] all = new File("/proc").listFiles();
+        if (all == null) return false;
+        for (File d : all) {
+            if (!d.getName().matches("[0-9]+")) continue;
+            try (FileInputStream in = new FileInputStream(new File(d, "cmdline"))) {
+                byte[] b = new byte[4096];
+                int n = in.read(b);
+                if (n <= 0) continue;
+                int end = 0;
+                while (end < n && b[end] != 0) end++;
+                String name = new File(new String(b, 0, end, "UTF-8")).getName();
+                if (!name.equals("git") && !name.startsWith("git-")) continue;
+                String at = Os.readlink(d.getPath() + "/cwd");
+                if (at.equals(root) || at.startsWith(root + "/")) return true;
+            } catch (Exception ignored) {
+                // gone already, or not ours to look at
+            }
+        }
+        return false;
     }
 
     private static String signalName(int n) {
@@ -1386,16 +1424,14 @@ final class Native {
         act.runOnUiThread(() -> {
             try {
                 File f = new File(path);
-                String root = "/storage/emulated/0";
-                if (!path.startsWith(root)) {
+                if (!FileShare.isShared(path)) {
                     android.widget.Toast.makeText(ctx, "This is in the app's private storage, so no other app can open it. Pick a folder in Shared storage.", android.widget.Toast.LENGTH_LONG).show();
                     return;
                 }
                 Intent i = new Intent(Intent.ACTION_VIEW);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 if (f.isDirectory()) {
-                    String rel = path.length() > root.length() ? path.substring(root.length() + 1) : "";
-                    Uri u = Uri.parse("content://com.android.externalstorage.documents/document/primary%3A" + Uri.encode(rel));
+                    Uri u = FileShare.folderUri(path);
                     i.setDataAndType(u, "vnd.android.document/directory");
                     try {
                         act.startActivity(i);
@@ -1452,7 +1488,7 @@ final class Native {
         final File f = new File(path);
         act.runOnUiThread(() -> {
             try {
-                if (!path.startsWith("/storage/emulated/0")) {
+                if (!FileShare.isShared(path)) {
                     android.widget.Toast.makeText(ctx, "This is in the app's private storage, so no other app can open it. Pick a folder in Shared storage.", android.widget.Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -1500,7 +1536,7 @@ final class Native {
     private JSONArray listOpenWith(String path) throws Exception {
         JSONArray out = new JSONArray();
         File f = new File(path);
-        if (f.isDirectory() || !path.startsWith("/storage/emulated/0")) return out;
+        if (f.isDirectory() || !FileShare.isShared(path)) return out;
         android.content.pm.PackageManager pm = ctx.getPackageManager();
         java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentActivities(viewIntentFor(f), 0);
         java.util.HashSet<String> seen = new java.util.HashSet<>();
@@ -1552,14 +1588,12 @@ final class Native {
             // a folder: offer every app that says it can open folders
             act.runOnUiThread(() -> {
                 try {
-                    String root = "/storage/emulated/0";
-                    if (!path.startsWith(root)) {
+                    if (!FileShare.isShared(path)) {
                         android.widget.Toast.makeText(ctx, "This is in the app's private storage, so no other app can open it. Pick a folder in Shared storage.", android.widget.Toast.LENGTH_LONG).show();
                         return;
                     }
-                    String rel = path.length() > root.length() ? path.substring(root.length() + 1) : "";
                     Intent i = new Intent(Intent.ACTION_VIEW);
-                    i.setDataAndType(Uri.parse("content://com.android.externalstorage.documents/document/primary%3A" + Uri.encode(rel)), "vnd.android.document/directory");
+                    i.setDataAndType(FileShare.folderUri(path), "vnd.android.document/directory");
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     Intent chooser = Intent.createChooser(i, "Open in editor");
                     chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -1572,7 +1606,7 @@ final class Native {
         }
         act.runOnUiThread(() -> {
             try {
-                if (!path.startsWith("/storage/emulated/0")) {
+                if (!FileShare.isShared(path)) {
                     android.widget.Toast.makeText(ctx, "This is in the app's private storage, so no other app can open it. Pick a folder in Shared storage.", android.widget.Toast.LENGTH_LONG).show();
                     return;
                 }
