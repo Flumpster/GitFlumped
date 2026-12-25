@@ -3,7 +3,7 @@
 # userland, and produces a signed APK.
 #
 # Runs only on a version tag (v*), on a push to test-android / test-all, or when you press
-# "Run workflow". Nothing else triggers it. Only a tag makes a Release.
+# "Run workflow", or on a push to release. A tag or the release branch makes a Release.
 #
 # Signing uses four secrets (Settings > Secrets and variables > Actions):
 #   KEYSTORE_BASE64 (the keystore file as base64), KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
@@ -14,7 +14,7 @@ name: Android
 on:
   push:
     tags: ['v*']
-    branches: ['test-android', 'test-all']
+    branches: ['test-android', 'test-all', 'release']   # 'release' publishes the version named in .github/release/version
   workflow_dispatch:
     inputs:
       desktop_ref:
@@ -83,6 +83,12 @@ jobs:
           # build installs over the latest release and the next release is higher again.
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             v="${GITHUB_REF_NAME#v}"
+          elif [[ "$GITHUB_REF" == refs/heads/release ]]; then
+            v=$(tr -d ' \r\nv' < port/.github/release/version)
+            if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::.github/release/version must look like 1.2.3"; exit 1; fi
+            latest=$(git -C port ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
+            # installed apps only take a higher number
+            if [[ -n "$latest" && ( "$v" == "$latest" || "$(printf '%s\n%s\n' "$v" "$latest" | sort -V | tail -1)" != "$v" ) ]]; then echo "::error::v$v is not higher than v$latest"; exit 1; fi
           else
             latest=$(git -C port ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
             v="${latest:-0.0.0}-test.${GITHUB_RUN_NUMBER}"
@@ -189,6 +195,42 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+
+      - name: Publish the release from the release branch
+        if: github.ref == 'refs/heads/release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.ver.outputs.version }}
+        run: |
+          # a draft until the files are on it, so nothing half made is ever offered
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "$TAG" --notes-file port/.github/release/notes.md
+          for try in 1 2 3 4; do
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber && break
+            if [[ $try == 4 ]]; then echo "Could not upload to the release after 4 tries."; exit 1; fi
+            sleep $((try * 15))
+          done
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+
+      # The newest test build, replaced every time. A pre-release, so the normal update check never offers it.
+      - name: Replace the test pre-release
+        if: startsWith(github.ref, 'refs/heads/test-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          gh release delete latest-test --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          sleep 5
+          gh release create latest-test dist/* --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --target "$GITHUB_SHA" --title "$VERSION" --notes "The newest test build. It may have faults."
+
+      - name: Remove the unfinished release
+        if: failure() && github.ref == 'refs/heads/release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.ver.outputs.version }}
+        run: |
+          if [[ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null)" == true ]]; then
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
+          fi
 
       - name: Remove the release and its tag if the build failed
         if: failure() && startsWith(github.ref, 'refs/tags/v')

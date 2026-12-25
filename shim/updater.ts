@@ -52,12 +52,13 @@ async function getToken(): Promise<string> {
   }
 }
 
-async function fetchLatest(token: string): Promise<Release | { none: true }> {
+// the newest release, or with test set the newest test build, which keeps its version in its title
+async function fetchLatest(token: string, test = false): Promise<Release | { none: true }> {
   const headers: Record<string, string> = { Accept: 'application/vnd.github+json' }
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
-  const r = await fetch(`https://api.github.com/repos/${__ANDROID_REPO__}/releases/latest`, {
+  const r = await fetch(`https://api.github.com/repos/${__ANDROID_REPO__}/releases/${test ? 'tags/latest-test' : 'latest'}`, {
     headers,
     cache: 'no-store',
   })
@@ -68,7 +69,7 @@ async function fetchLatest(token: string): Promise<Release | { none: true }> {
     throw new Error(`http ${r.status}`)
   }
   const j = await r.json()
-  const tag = String(j.tag_name || '')
+  const tag = String((test ? j.name : j.tag_name) || '')
   if (!verParts(tag)) {
     throw new Error('bad tag')
   }
@@ -78,6 +79,33 @@ async function fetchLatest(token: string): Promise<Release | { none: true }> {
     url: String(a.url || ''),
   }))
   return { tag, version: tag.replace(/^v/i, ''), assets }
+}
+
+// a test build counts as newer than the release it is numbered from, and by its test number after that
+const testNo = (v: string) => +((String(v).match(/-test\.(\d+)/) || [])[1] || 0)
+const isNewerTest = (a: string, b: string) => isNewer(a, b) || (!isNewer(b, a) && testNo(a) > testNo(b))
+
+const DEV = 'flumpdev'
+function devOn() {
+  try {
+    return localStorage.getItem(DEV) === '1'
+  } catch (_) {
+    return false
+  }
+}
+function devSet(on: boolean) {
+  try {
+    localStorage.setItem(DEV, on ? '1' : '')
+  } catch (_) {}
+}
+
+async function newerTest(token: string, current: string): Promise<Release | null> {
+  try {
+    const t = await fetchLatest(token, true)
+    return !('none' in t) && isNewerTest(t.version, current) && t.assets.some(a => /\.apk$/i.test(a.name)) ? t : null
+  } catch (_) {
+    return null
+  }
 }
 
 // --------------------------------- the dialog --------------------------------
@@ -346,8 +374,9 @@ async function check(inBackground: boolean): Promise<boolean> {
     const current = await call<string>('app.version')
     const token = await getToken()
     let rel: Release | { none: true }
+    const test = devOn() ? await newerTest(token, current) : null
     try {
-      rel = await fetchLatest(token)
+      rel = test ?? (await fetchLatest(token))
     } catch (_) {
       if (!inBackground) {
         info('Check for updates', 'Couldn’t reach GitHub. Check your internet connection and try again.')
@@ -365,7 +394,7 @@ async function check(inBackground: boolean): Promise<boolean> {
       }
       return true
     }
-    if (!isNewer(rel.version, current)) {
+    if (!test && !isNewer(rel.version, current)) {
       if (!inBackground) {
         info('Check for updates', 'You’re up to date.')
       }
@@ -413,7 +442,7 @@ async function startupCheck(attempt: number) {
 }
 setTimeout(() => void startupCheck(1), 300)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && Date.now() - lastCheck > 3600e3) {
+  if (document.visibilityState === 'visible' && Date.now() - lastCheck > (devOn() ? 60e3 : 3600e3)) {
     void startupCheck(1)
   }
 })
@@ -426,3 +455,33 @@ document.addEventListener('visibilitychange', () => {
     void check(false)
   }
 }
+
+// The About dialog: the switch, under the link to the repository
+let taps = 0
+function devRow() {
+  const link = document.querySelector('#about .flump-repo-link')
+  const old = document.querySelector('.flump-dev')
+  if (!link || !devOn()) {
+    old?.remove()
+    return
+  }
+  if (old) {
+    return
+  }
+  const b = el('button', 'ghd-android-btn flump-dev', 'Developer mode: on')
+  b.setAttribute('type', 'button')
+  b.onclick = () => {
+    devSet(false)
+    b.remove()
+  }
+  link.appendChild(b)
+}
+document.addEventListener('click', e => {
+  if (!(e.target as HTMLElement).closest?.('#about img') || devOn() || ++taps < 10) {
+    return
+  }
+  taps = 0
+  devSet(true)
+  devRow()
+})
+new MutationObserver(devRow).observe(document.documentElement, { childList: true, subtree: true })
