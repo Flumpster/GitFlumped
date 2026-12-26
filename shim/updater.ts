@@ -85,6 +85,11 @@ async function fetchLatest(token: string, test = false): Promise<Release | { non
 const testNo = (v: string) => +((String(v).match(/-test\.(\d+)/) || [])[1] || 0)
 const isNewerTest = (a: string, b: string) => isNewer(a, b) || (!isNewer(b, a) && testNo(a) > testNo(b))
 
+const hasApk = (rel: Release) => rel.assets.some(a => /\.apk$/i.test(a.name))
+// a release numbered above the test goes straight on, so there is one install and not two
+const releaseWins = (rel: Release | { none: true }, test: Release) =>
+  !('none' in rel) && hasApk(rel) && isNewer(rel.version, test.version)
+
 const DEV = 'flumpdev'
 function devOn() {
   try {
@@ -360,6 +365,94 @@ async function runUpdate(rel: Release, token: string) {
   start()
 }
 
+// ------------------------------- the About dialog ------------------------------
+
+// what About says under Check for Updates, with one Update button when there is something newer
+let aboutMsg = 'Checks GitHub for newer versions.'
+let aboutRel: Release | null = null
+let aboutToken = ''
+let aboutBusy = false
+
+const aboutOpen = () => !!document.querySelector('#about .flump-repo-link')
+
+function paintAbout() {
+  const link = document.querySelector('#about .flump-repo-link')
+  if (!link) {
+    return
+  }
+  let box = link.querySelector<HTMLElement>('.flump-upd')
+  const fresh = !box
+  if (!box) {
+    box = el('span', 'flump-upd')
+    const get = el('button', 'ghd-android-btn primary', 'Update')
+    get.setAttribute('type', 'button')
+    get.onclick = () => {
+      if (aboutRel) {
+        void runUpdate(aboutRel, aboutToken)
+      }
+    }
+    box.append(el('span', 'flump-upd-msg'), get)
+    link.prepend(box)
+  }
+  // only real changes are written, the dialog is watched and would otherwise repaint for ever
+  const msg = box.firstElementChild as HTMLElement
+  const get = box.lastElementChild as HTMLElement
+  if (msg.textContent !== aboutMsg) {
+    msg.textContent = aboutMsg
+  }
+  const show = aboutRel ? '' : 'none'
+  if (get.style.display !== show) {
+    get.style.display = show
+  }
+  // a quick check as soon as About opens
+  if (fresh) {
+    void aboutCheck()
+  }
+}
+
+async function aboutCheck() {
+  if (aboutBusy) {
+    return
+  }
+  aboutBusy = true
+  aboutRel = null
+  aboutMsg = 'Checking…'
+  paintAbout()
+  try {
+    const current = await call<string>('app.version')
+    aboutToken = await getToken()
+    let test = devOn() ? await newerTest(aboutToken, current) : null
+    let full: Release | { none: true } | null = null
+    if (test) {
+      try {
+        full = await fetchLatest(aboutToken)
+      } catch (_) {}
+      if (full && releaseWins(full, test)) {
+        test = null
+      }
+    }
+    const rel = test ?? full ?? (await fetchLatest(aboutToken))
+    if ('none' in rel) {
+      aboutMsg = aboutToken
+        ? 'No release has been published yet.'
+        : 'No release found. Sign in to GitHub in this app so the project’s releases can be seen.'
+    } else if (!test && !isNewer(rel.version, current)) {
+      const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      aboutMsg = `You’re up to date. Last checked today at ${at}.`
+    } else if (!hasApk(rel)) {
+      aboutMsg = `Version ${rel.version} is being built. Try again in a few minutes.`
+    } else {
+      aboutRel = rel
+      aboutMsg = `Version ${rel.version} is available.`
+    }
+  } catch (_) {
+    aboutMsg = 'Couldn’t reach GitHub. Check your internet connection and try again.'
+  } finally {
+    aboutBusy = false
+    paintAbout()
+  }
+}
+
 // ---------------------------------- the check ----------------------------------
 
 const LATER = 'flumpupdlater'
@@ -374,7 +467,18 @@ async function check(inBackground: boolean): Promise<boolean> {
     const current = await call<string>('app.version')
     const token = await getToken()
     let rel: Release | { none: true }
-    const test = devOn() ? await newerTest(token, current) : null
+    // a test build never offers a release by itself, the About page still checks on request
+    if (inBackground && !devOn() && /-test/i.test(current)) {
+      return true
+    }
+    let test = devOn() ? await newerTest(token, current) : null
+    if (test) {
+      try {
+        if (releaseWins(await fetchLatest(token), test)) {
+          test = null
+        }
+      } catch (_) {}
+    }
     try {
       rel = test ?? (await fetchLatest(token))
     } catch (_) {
@@ -398,6 +502,10 @@ async function check(inBackground: boolean): Promise<boolean> {
       if (!inBackground) {
         info('Check for updates', 'You’re up to date.')
       }
+      return true
+    }
+    // the release is up but the Android file isn't built yet, so say nothing until it is
+    if (inBackground && !hasApk(rel)) {
       return true
     }
     if (inBackground) {
@@ -451,6 +559,8 @@ document.addEventListener('visibilitychange', () => {
 ;(window as any).__flumpCheckUpdates = (inBackground: boolean) => {
   if (inBackground) {
     setTimeout(() => void check(true), 1500)
+  } else if (aboutOpen()) {
+    void aboutCheck()
   } else {
     void check(false)
   }
@@ -484,4 +594,7 @@ document.addEventListener('click', e => {
   devSet(true)
   devRow()
 })
-new MutationObserver(devRow).observe(document.documentElement, { childList: true, subtree: true })
+new MutationObserver(() => {
+  devRow()
+  paintAbout()
+}).observe(document.documentElement, { childList: true, subtree: true })

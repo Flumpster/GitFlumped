@@ -643,3 +643,7 @@ html.ghd-android #desktop-app-title-bar::before {
   margin: 0 3px 0 6px;
   background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2214 14 80 80%22%3E%3Cpath fill=%22%23D91E2B%22 d=%22M54%2C38.1L23.8%2C70.4L42.5%2C64.2L37.8%2C79L54%2C59.2Z%22/%3E%3Cpath stroke=%22%23fff%22 stroke-width=%225.6%22 stroke-linecap=%22round%22 fill=%22none%22 d=%22M54%2C40.4L54%2C71.5 M54%2C51.5C54%2C51.5 73.4%2C51.5 74.5%2C36.4%22/%3E%3Ccircle cx=%2254%22 cy=%2228.9%22 r=%228.1%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2274.5%22 cy=%2227%22 r=%225.6%22 fill=%22%23FFD21F%22/%3E%3Ccircle cx=%2254%22 cy=%2280.9%22 r=%225.6%22 fill=%22%23FFD21F%22/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+/* Desktop lets taps pass straight through images, this one has to receive them */
+dialog#about .logo img { pointer-events: auto; }
+dialog#about .flump-upd { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 0 12px; text-align: center; }
