@@ -158,6 +158,12 @@ final class Native {
             case "app.listEditors": return listEditors();
             case "app.openInEditor": openInEditor(a.optString(0, ""), a.optString(1, "")); return null;
             case "app.version": return appVersion();
+            case "dev.set": DevTools.setOn(ctx, a.optBoolean(0, false)); return null;
+            case "dev.touches": return DevTools.touches(ctx);
+            case "dev.setTouches": DevTools.setTouches(ctx, a.optBoolean(0, false)); return null;
+            case "dev.log": return DevTools.log(ctx);
+            case "dev.clearLog": DevTools.clearLog(ctx); return null;
+            case "dev.device": return DevTools.device(act);
             case "update.start": updateStart(a.getString(0), a.optString(1, ""), a.optString(2, "")); return null;
             case "update.status": return updateStatus();
             case "update.cancel": updCancel = true; return null;

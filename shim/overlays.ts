@@ -215,11 +215,11 @@ export function showMessageBoxOverlay(o: {
 // ---------------------------------- logs -----------------------------------
 
 /** Shows the app's logs in a dialog, with Copy and Share. Nothing is saved anywhere. */
-export function showLogsOverlay(text: string, onCopy: () => void, onShare: () => void, onClear?: () => Promise<void>) {
+export function showLogsOverlay(text: string, onCopy: () => void, onShare: () => void, onClear?: () => Promise<void>, title = 'Logs') {
   const backdrop = el('dialog', 'ghd-android-backdrop')
   const box = el('div', 'ghd-android-dialog ghd-android-logs')
   const head = el('div', 'ghd-android-logs-head')
-  head.appendChild(el('h2', 'ghd-android-dialog-title', 'Logs'))
+  head.appendChild(el('h2', 'ghd-android-dialog-title', title))
   const pre = el('pre', 'ghd-android-logs-text', text)
   if (onClear) {
     const clear = el('button', 'ghd-android-btn', 'Clear')

@@ -647,3 +647,16 @@ html.ghd-android #desktop-app-title-bar::before {
 /* Desktop lets taps pass straight through images, this one has to receive them */
 dialog#about .logo img { pointer-events: auto; }
 dialog#about .flump-upd { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 0 12px; text-align: center; }
+
+dialog#about .flump-dev {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.dv-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}

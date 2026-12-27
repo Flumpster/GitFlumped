@@ -72,6 +72,26 @@ public class MainActivity extends Activity {
         if (hasFocus && fullScreen) applyFullScreen();
     }
 
+    private TouchView touchView;
+
+    /** Draws the fingers over everything when that testing tool is on. */
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        ViewGroup top = (ViewGroup) getWindow().getDecorView();
+        if (DevTools.touches(this)) {
+            if (touchView == null) {
+                touchView = new TouchView(this);
+                top.addView(touchView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            }
+            if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) touchView.bringToFront();
+            touchView.touch(ev);
+        } else if (touchView != null) {
+            top.removeView(touchView);
+            touchView = null;
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
     /** Writes what the page and the asset loader report to the webview log. */
     void note(String line) {
         File log = new File(new File(getFilesDir(), "logs"), "webview.log");
@@ -88,6 +108,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        DevTools.watchCrashes(this);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#24292E"));
         web = new WebView(this);
@@ -145,6 +166,7 @@ public class MainActivity extends Activity {
                 // Android took the web page's process away (usually low memory). Without this the whole app would
                 // crash, so note it and start the screen again, unless it keeps happening straight away.
                 note("web page process gone, crashed=" + d.didCrash());
+                DevTools.note(MainActivity.this, "crash", "The app page's process died, crashed=" + d.didCrash());
                 long now = System.currentTimeMillis();
                 if (now - lastRendererLoss < 15000) {
                     status.setText("The web page keeps stopping.\nClose GitFlumped and open it again.");
@@ -168,6 +190,9 @@ public class MainActivity extends Activity {
                 if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR || m.messageLevel() == ConsoleMessage.MessageLevel.WARNING
                         || m.message().contains("rror")) {
                     note("[" + m.messageLevel() + "] " + m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
+                }
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    DevTools.note(MainActivity.this, "error", m.message() + "\n" + m.sourceId() + " line " + m.lineNumber());
                 }
                 return true;
             }

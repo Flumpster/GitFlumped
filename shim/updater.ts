@@ -5,7 +5,7 @@
  * The repository is private, so GitHub is asked with the signed-in account's token.
  */
 import { call } from './bridge'
-import { el, showLayer } from './overlays'
+import { el, showLayer, showLogsOverlay } from './overlays'
 
 declare const __ANDROID_REPO__: string
 
@@ -102,6 +102,11 @@ function devSet(on: boolean) {
   try {
     localStorage.setItem(DEV, on ? '1' : '')
   } catch (_) {}
+  void call('dev.set', on).catch(() => {})
+}
+// the app behind the page keeps its own note of it, for the tools that run there
+if (devOn()) {
+  void call('dev.set', true).catch(() => {})
 }
 
 async function newerTest(token: string, current: string): Promise<Release | null> {
@@ -578,13 +583,68 @@ function devRow() {
   if (old) {
     return
   }
-  const b = el('button', 'ghd-android-btn flump-dev', 'Developer mode: on')
-  b.setAttribute('type', 'button')
-  b.onclick = () => {
+  const row = el('div', 'flump-dev')
+  const off = el('button', 'ghd-android-btn', 'Developer mode: on')
+  off.setAttribute('type', 'button')
+  off.onclick = () => {
     devSet(false)
-    b.remove()
+    row.remove()
   }
-  link.appendChild(b)
+  const tools = el('button', 'ghd-android-btn', 'Testing tools')
+  tools.setAttribute('type', 'button')
+  tools.onclick = () => void devTools()
+  row.append(off, tools)
+  link.appendChild(row)
+}
+
+// A block of text to read, copy or share
+function devText(title: string, text: string, onClear?: () => Promise<void>) {
+  showLogsOverlay(
+    text,
+    () => void call('app.clipboardWrite', text),
+    () => void call('app.shareText', title, text),
+    onClear,
+    title
+  )
+}
+
+async function devTools() {
+  const backdrop = el('dialog', 'ghd-android-backdrop')
+  const box = el('div', 'ghd-android-dialog')
+  box.appendChild(el('h2', 'ghd-android-dialog-title', 'Testing tools'))
+  const list = el('div', 'dv-tools')
+  let touching = false
+  try {
+    touching = await call<boolean>('dev.touches')
+  } catch (_) {}
+  const touch = el('button', 'ghd-android-btn')
+  const label = () => (touch.textContent = `Show touches: ${touching ? 'on' : 'off'}`)
+  label()
+  touch.onclick = () => {
+    touching = !touching
+    label()
+    void call('dev.setTouches', touching)
+  }
+  const log = el('button', 'ghd-android-btn', 'Crash and error log')
+  log.onclick = async () => {
+    const text = await call<string>('dev.log')
+    devText(
+      'Crash and error log',
+      text || 'Nothing has gone wrong since developer mode was turned on.',
+      async () => void (await call('dev.clearLog'))
+    )
+  }
+  const device = el('button', 'ghd-android-btn', 'Device details')
+  device.onclick = async () => devText('Device details', await call<string>('dev.device'))
+  list.append(touch, log, device)
+  box.appendChild(list)
+  const buttons = el('div', 'ghd-android-dialog-buttons')
+  const close = el('button', 'ghd-android-btn primary', 'Close')
+  close.onclick = () => backdrop.remove()
+  buttons.appendChild(close)
+  box.appendChild(buttons)
+  backdrop.appendChild(box)
+  showLayer(backdrop, () => backdrop.remove())
 }
 document.addEventListener('click', e => {
   if (!(e.target as HTMLElement).closest?.('#about img') || devOn() || ++taps < 10) {
